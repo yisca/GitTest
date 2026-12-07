@@ -240,6 +240,52 @@ footer a:hover{color:var(--white)}
 .lb button:hover{border-color:var(--gold);color:var(--gold-l)}
 .lb .x{top:22px;left:22px}.lb .p{right:22px;top:50%;margin-top:-26px}.lb .n{left:22px;top:50%;margin-top:-26px}
 
+/* listings */
+.lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.lcard{background:var(--white);border:1px solid var(--line);display:flex;flex-direction:column}
+.lcard .im{position:relative;aspect-ratio:4/3;background:var(--navy);overflow:hidden}
+.lcard .im img{width:100%;height:100%;object-fit:cover}
+.lcard .im .pempty img{width:90px;height:auto}
+.lgrid:not([hidden])+.lempty{margin-top:22px}
+.lcard .deal{position:absolute;top:12px;right:12px;background:var(--gold);color:var(--navy);font-weight:700;font-size:.8rem;padding:4px 12px}
+.lcard .bd{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}
+.lcard .pr{font-family:var(--serif);font-size:1.7rem;line-height:1.1;color:var(--navy)}
+.lcard h4{font-weight:700;font-size:1.02rem;margin:6px 0 2px}
+.lcard .loc{color:var(--muted);font-size:.9rem}
+.lcard .specs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+.lcard .specs span{font-size:.8rem;border:1px solid var(--line);padding:3px 10px;color:var(--navy)}
+.lcard .btn{margin-top:auto}
+.lempty{display:grid;grid-template-columns:1.4fr 1fr;gap:30px;align-items:center;background:var(--white);border:1px solid var(--line);border-inline-start:3px solid var(--gold);padding:30px 32px}
+.lempty h3{font-family:var(--serif);font-weight:400;font-size:1.7rem;line-height:1.2}
+.lempty p{color:var(--muted);margin-top:8px}
+.lempty .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+/* international quarter */
+.iq{display:grid;grid-template-columns:1.1fr 1fr;gap:0;background:var(--navy);color:var(--white)}
+.iq .media{position:relative;min-height:460px}
+.iq .media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.iq .media .tag{position:absolute;top:18px;right:18px;background:var(--gold);color:var(--navy);font-weight:700;font-size:.8rem;letter-spacing:.14em;padding:6px 14px}
+.iq .txt{padding:44px 42px}
+.iq .txt p{color:var(--mist);margin-top:14px}
+.iq-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-d);border-bottom:1px solid var(--line-d);margin:26px 0}
+.iq-stats div{padding:16px 0;border-inline-start:1px solid var(--line-d);padding-inline-start:16px}
+.iq-stats div:first-child{border-inline-start:0;padding-inline-start:0}
+.iq-stats b{display:block;font-family:var(--serif);font-weight:400;font-size:1.9rem;line-height:1;color:var(--gold-l)}
+.iq-stats span{font-size:.82rem;color:var(--mist)}
+.iq-feat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.iq-feat div{background:var(--white);border:1px solid var(--line);border-top:2px solid var(--gold);padding:20px 20px 22px}
+.iq-feat h4{font-family:var(--serif);font-weight:400;font-size:1.25rem;margin-bottom:6px}
+.iq-feat p{color:var(--muted);font-size:.9rem}
+.iq-note{font-size:.78rem;color:var(--muted);margin-top:14px}
+/* reviews from sheet */
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
+.rev{border:1px solid var(--line-d);padding:26px 24px;display:flex;flex-direction:column;gap:12px}
+.rev .stars{color:var(--gold-l);letter-spacing:3px}
+.rev p{font-family:var(--serif);font-size:1.15rem;line-height:1.55;color:var(--white)}
+.rev .who{margin-top:auto;font-weight:700;color:var(--gold-l);font-size:.92rem}
+.rev .who small{display:block;color:var(--mist);font-weight:400}
+@media (max-width:1260px){.hdr .tel{display:none}.nav{gap:20px}}
+@media (max-width:1080px){.lgrid,.revs,.iq-feat{grid-template-columns:1fr 1fr}.iq,.lempty{grid-template-columns:1fr}.lempty .btns{justify-content:flex-start}}
+@media (max-width:680px){.lgrid,.revs,.iq-feat{grid-template-columns:1fr}.iq .media{min-height:260px}.iq .txt{padding:28px 22px}.lempty{padding:24px 20px}.iq-stats b{font-size:1.5rem}}
 .rv{transition:opacity .9s ease,transform .9s ease}
 .rv.pre{opacity:0;transform:translateY(26px)}
 @media (prefers-reduced-motion:reduce){.rv,.rv.pre{opacity:1;transform:none;transition:none}.hero-bg{animation:none;transform:none}}
@@ -310,6 +356,8 @@ footer a:hover{color:var(--white)}
     <nav class="nav" id="nav">
       <a href="#about">אודות</a>
       <a href="#projects">פרויקטים</a>
+      <a href="#listings">נכסים זמינים</a>
+      <a href="#quarter">הרובע הבינלאומי</a>
       <a href="#services">שירותים</a>
       <a href="#unique">מה מייחד</a>
       <a href="#team">הצוות</a>
@@ -397,6 +445,58 @@ footer a:hover{color:var(--white)}
   </div>
 </section>
 
+<!-- ================= LISTINGS (from Google Sheet) ================= -->
+<section class="sec paper" id="listings">
+  <div class="wrap">
+    <div class="head rv">
+      <div class="eyebrow">נכסים זמינים עכשיו</div>
+      <h2 class="h2">דירות להשכרה ולמכירה <em>בפרויקטים שלנו</em></h2>
+      <p class="lede">נכסים שנמצאים כרגע בשיווק אצלנו. מצאתם משהו? השאירו פרטים ונחזור אליכם עם כל המידע.</p>
+    </div>
+    <div class="lgrid" id="lgrid" hidden></div>
+    <div class="lempty rv" id="lempty">
+      <div>
+        <h3>מחפשים דירה להשכרה או לקנייה?</h3>
+        <p>הנכסים הזמינים מתעדכנים כל הזמן, ולא כולם מפורסמים. ספרו לנו מה אתם מחפשים – אזור, חדרים ותקציב – ונציג לכם את מה שמתאים עכשיו.</p>
+      </div>
+      <div class="btns">
+        <a href="#contact" class="btn navyb" data-service="התאמת נכס">ספרו לנו מה אתם מחפשים</a>
+        <a href="https://wa.me/972533205008" target="_blank" rel="noopener" class="btn outd">וואטסאפ</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= INTERNATIONAL QUARTER ================= -->
+<section class="sec" id="quarter">
+  <div class="wrap">
+    <div class="head rv">
+      <div class="eyebrow">פרויקט חם · לוד</div>
+      <h2 class="h2">הרובע הבינלאומי, <em>השכונה החדשה של המרכז</em></h2>
+      <p class="lede">אחת השכונות החדשות הגדולות שנבנות היום במרכז הארץ – במרחק הליכה מתחנת רכבת, 12 דקות מתל אביב. אנחנו מלווים רוכשים, שוכרים ובעלי דירות בפרויקטים ברובע.</p>
+    </div>
+    <div class="iq rv">
+      <div class="media"><img src="assets/img/street-row.jpg" alt="רחוב מגורים חדש ברובע הבינלאומי" loading="lazy"><span class="tag">בשיווק</span></div>
+      <div class="txt">
+        <h3 class="h2" style="font-size:clamp(1.7rem,2.6vw,2.2rem);margin:0">עיר חדשה בתוך העיר</h3>
+        <p>הרובע הבינלאומי משתרע על כ-1,600 דונם במערב לוד, בין שכונת גני אביב, מושב ניר צבי ובאר יעקב. התכנון, בהובלת החברה הכלכלית לוד ו"דירה להשכיר", משלב מגורים, מסחר, תעסוקה, מבני ציבור ופארקים.</p>
+        <div class="iq-stats">
+          <div><b>11,350</b><span>יחידות דיור מתוכננות</span></div>
+          <div><b>500 מ'</b><span>מתחנת רכבת גני אביב</span></div>
+          <div><b>12 דק'</b><span>ברכבת לתל אביב</span></div>
+        </div>
+        <a href="#contact" class="btn gold" data-service="ליווי משקיעים" data-proj="הרובע הבינלאומי, לוד">אני רוצה פרטים על הרובע</a>
+      </div>
+    </div>
+    <div class="iq-feat">
+      <div class="rv"><h4>מיקום ותחבורה</h4><p>תחנת לוד–גני אביב כ-500 מטר מהשכונה, וגישה מהירה לכבישים 1, 6, 40 ו-44 ולנתב"ג.</p></div>
+      <div class="rv"><h4>שכונה מתוכננת מאפס</h4><p>פארק אקליפטוסים, שטחים פתוחים, מבני חינוך וציבור, וכ-48,000 מ"ר מסחר וכ-154,000 מ"ר תעסוקה.</p></div>
+      <div class="rv"><h4>כניסה בשלב מוקדם</h4><p>השכונה בבנייה, והאכלוס צפוי בשלבים בין 2027 ל-2029, לפי יזם ופרויקט.</p></div>
+    </div>
+    <p class="iq-note">* לפי פרסומי עיריית לוד והחברה הכלכלית לוד. נתונים תכנוניים שעשויים להשתנות.</p>
+  </div>
+</section>
+
 <section class="sec navy" id="services">
   <div class="wrap">
     <div class="head rv">
@@ -481,8 +581,10 @@ footer a:hover{color:var(--white)}
         <p class="big">רק המלצות אמיתיות של לקוחותינו. אנחנו לא מפרסמים דברים שלא נאמרו.</p>
         <p style="margin-top:14px">ההמלצות שלנו נכתבות על ידי הלקוחות עצמם.</p>
         <p>עבדתם איתנו ורוצים לספר על החוויה? נשמח לפרסם את ההמלצה שלכם כאן, בשמכם ובתמונה.</p>
+        <a href="https://wa.me/972533205008?text=%D7%94%D7%99%D7%99%20%D7%99%D7%94%D7%95%D7%93%D7%94%2C%20%D7%A8%D7%A6%D7%99%D7%AA%D7%99%20%D7%9C%D7%A9%D7%AA%D7%A3%20%D7%94%D7%9E%D7%9C%D7%A6%D7%94%3A" target="_blank" rel="noopener" class="btn gold" style="margin-top:20px">כתבו לנו המלצה</a>
       </div>
     </div>
+    <div class="revs" id="revs" hidden></div>
   </div>
 </section>
 
@@ -540,10 +642,12 @@ footer a:hover{color:var(--white)}
 <script>
 /* נתוני האתר – כדי להוסיף פרויקט חדש מוסיפים פריט למערך PROJECTS */
 var WA='972533205008';
+/* כתובת ה-Web App של גוגל שיטס (ראו google-apps-script.gs). כל עוד ריק – הטופס שולח רק לוואטסאפ, והנכסים/ההמלצות לא מוצגים */
+var SHEET_URL='';
 var CITIES=[
   {id:'jlm',name:'ירושלים',sub:'פרויקטים נבחרים בירושלים והסביבה',
    ach:{t:'הפעילות שלנו בשכונת מורדות ארנונה',d:'הישגי חברת BE CAL בשכונה, לאורך שנות הפעילות במתחמים השונים:',items:[['מעל 80','נכסים שהושכרו'],['מעל 10','דירות שנמכרו'],['מעל 1,000','יחידות דיור במתחם הפעילות']]}},
-  {id:'lod',name:'לוד',sub:'שני פרויקטים פעילים, מכירה והשכרה'},
+  {id:'lod',name:'לוד',sub:'פרויקטים פעילים, מכירה והשכרה'},
   {id:'rehovot',name:'רחובות',sub:'למעלה מ־60 נכסים שנמכרו בשש השנים האחרונות'},
   {id:'batyam',name:'בת ים',sub:'פרויקט יוקרה על קו הים'}
 ];
@@ -556,6 +660,8 @@ var PROJECTS=[
    desc:['פרויקט מגורים של קבוצת אבני דרך בשכונת מורדות ארנונה בירושלים, המשלב בנייה מודרנית, אבן ירושלמית, מרפסות ונוף פתוח לסביבה ירוקה.','חברת BE CAL בעלת ניסיון משמעותי בשיווק, מכירה והשכרת נכסים בשכונת מורדות ארנונה, תוך שיתוף פעולה עם קבוצת אבני דרך.']},
   {city:'jlm',name:'בסר — מחנה יהודה',imgs:['assets/img/bsr-mahane-yehuda.jpg'],
    desc:['מתחם מגדלי מגורים בלב ירושלים, בסמוך לשוק מחנה יהודה, המשלב אדריכלות מודרנית, נוף עירוני ומיקום מרכזי באחת הסביבות התוססות בעיר.','חברת BE CAL מעניקה שירותי תיווך וליווי אישי ללקוחות המתעניינים בנכסים באזור.']},
+  {city:'lod',name:'רם אדרת — אחיסמך',imgs:['assets/img/facade-234.jpg','assets/img/facade-front.jpg','assets/img/living-garden.jpg','assets/img/roof-sunset.jpg','assets/img/garden-pergola.jpg','assets/img/roof-bar.jpg'],
+   desc:['פרויקט בוטיק של 88 יחידות דיור בלבד – דופלקסים וטריפלקסים בבניינים נמוכים בסגנון מודרני, עם גינות פרטיות, מרפסות רחבות ומרפסות גג. מגורים בתחושה של בית פרטי.'],stats:['10 דירות שהושכרו','6 דירות שנמכרו']},
   {city:'lod',name:'פרויקט המשולש',imgs:[],
    desc:['שיווק והשכרה בפרויקט המרכזי בלוד, בליווי צמוד של דיירים ומשקיעים.'],stats:['למעלה מ־50 נכסים שהושכרו','מעל 4 דירות שנמכרו']},
   {city:'lod',name:'אבני דרך — גני אביב',imgs:[],
@@ -617,11 +723,28 @@ var SERVICES=[
   lb.onclick=function(e){if(e.target===lb)lb.classList.remove('on')};
   addEventListener('keydown',function(e){if(!lb.classList.contains('on'))return;if(e.key==='Escape')lb.classList.remove('on');if(e.key==='ArrowLeft')lbs(ix+1);if(e.key==='ArrowRight')lbs(ix-1)});
 
-  var f=$('#lead');f.onsubmit=function(e){e.preventDefault();var lines=['היי יהודה, הגעתי מהאתר של BE CAL'];
-    new FormData(f).forEach(function(v,k){if(String(v).trim())lines.push(k+': '+v)});
+  $$('[data-service]').forEach(function(a){a.addEventListener('click',function(){$('#f-service').value=a.dataset.service})});
+
+  var f=$('#lead');f.onsubmit=function(e){e.preventDefault();var lines=['היי יהודה, הגעתי מהאתר של BE CAL'],data={};
+    new FormData(f).forEach(function(v,k){v=String(v).trim();data[k]=v;if(v)lines.push(k+': '+v)});
     var url='https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n'));var ok=$('.ok',f);
-    ok.innerHTML='הפנייה מוכנה. <a href="'+url+'" target="_blank" rel="noopener">לחצו כאן לשליחה בוואטסאפ</a>';ok.style.display='block';
-    f.reset();try{window.open(url,'_blank')}catch(err){}};
+    if(SHEET_URL){data['עמוד']=location.href;try{fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)}).catch(function(){})}catch(err){}}
+    ok.innerHTML=(SHEET_URL?'תודה! הפרטים התקבלו ויהודה יחזור אליכם. ':'הפנייה מוכנה. ')+'<a href="'+url+'" target="_blank" rel="noopener">'+(SHEET_URL?'רוצים מענה מהיר? שלחו גם בוואטסאפ':'לחצו כאן לשליחה בוואטסאפ')+'</a>';ok.style.display='block';
+    f.reset();if(!SHEET_URL){try{window.open(url,'_blank')}catch(err){}}};
+
+  /* listings + reviews from Google Sheet */
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function safeImg(u){u=String(u||'').trim();return /^https:\/\//.test(u)?u:''}
+  function renderListings(L){L=(L||[]).filter(function(x){return x['כותרת']&&String(x['פעיל']||'כן').trim()!=='לא'});if(!L.length)return;
+    $('#lgrid').innerHTML=L.map(function(x){var img=safeImg(x['תמונה']);var specs=['חדרים','שטח','קומה'].filter(function(k){return x[k]}).map(function(k){return '<span>'+esc(x[k])+(k==='חדרים'?' חד׳':k==='שטח'?' מ"ר':'')+(k==='קומה'?'':'')+'</span>'}).join('');
+      return '<article class="lcard"><div class="im">'+(img?'<img src="'+esc(img)+'" alt="'+esc(x['כותרת'])+'" loading="lazy">':'<div class="pempty"><img src="assets/img/becal-logo.png" alt=""></div>')+(x['סוג']?'<span class="deal">'+esc(x['סוג'])+'</span>':'')+'</div>'+
+        '<div class="bd">'+(x['מחיר']?'<div class="pr">'+esc(x['מחיר'])+'</div>':'')+'<h4>'+esc(x['כותרת'])+'</h4><div class="loc">'+esc([x['פרויקט'],x['עיר']].filter(Boolean).join(' · '))+'</div><div class="specs">'+specs+'</div>'+
+        '<a href="#contact" class="btn outd" data-listing="'+esc(x['כותרת'])+'">אני מעוניין/ת בנכס</a></div></article>'}).join('');
+    $('#lgrid').hidden=false;$('#lempty').querySelector('h3').textContent='לא מצאתם בדיוק מה שחיפשתם?';
+    $$('[data-listing]').forEach(function(a){a.onclick=function(){$('#f-msg').value='אשמח לפרטים על הנכס: '+a.dataset.listing}})}
+  function renderReviews(R){R=(R||[]).filter(function(x){return x['המלצה']&&x['שם']&&String(x['פעיל']||'כן').trim()!=='לא'});if(!R.length)return;
+    $('#revs').innerHTML=R.map(function(x){return '<div class="rev"><span class="stars">★★★★★</span><p>'+esc(x['המלצה'])+'</p><div class="who">'+esc(x['שם'])+(x['פרויקט']?'<small>'+esc(x['פרויקט'])+'</small>':'')+'</div></div>'}).join('');$('#revs').hidden=false}
+  if(SHEET_URL&&window.fetch){fetch(SHEET_URL+(SHEET_URL.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(function(r){return r.json()}).then(function(d){renderListings(d.listings);renderReviews(d.reviews)}).catch(function(){})}
 
   if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.remove('pre');io.unobserve(e.target)}})},{threshold:.08});
