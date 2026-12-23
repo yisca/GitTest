@@ -1,7 +1,8 @@
 /* =====================================================================
    BE CAL – תוכן והגדרות. כדי להוסיף פרויקט מוסיפים פריט ל-PROJECTS.
    ===================================================================== */
-const WA = '972533205008';
+/* כל הפניות (טופס, פרויקטים, כפתור וואטסאפ) מגיעות לישראל מזרחי. הטלפון של יהודה כהן מופיע ב-index.html */
+const WA = '972584128725';
 /* כתובת ה-Web App של גוגל שיטס (ראו GOOGLE-SHEETS-SETUP.md). כל עוד ריק, הטופס שולח רק לוואטסאפ, והנכסים וההמלצות לא מוצגים. */
 const SHEET_URL = '';
 
@@ -58,7 +59,7 @@ const PROJECTS = [
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mark = '<svg aria-hidden="true"><use href="#mark"/></svg>';
-  let scene = null, flat = false;
+  let scene = null, flat = false, gone = false;
 
   /* ---------- content ---------- */
   $('#svc').innerHTML = SERVICES.map(([t, d, i]) => `<li class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${i}</svg><div><h3>${t}</h3><p>${d}</p></div></li>`).join('');
@@ -79,12 +80,13 @@ const PROJECTS = [
   const secs = $$('[data-stage]'), home = $('#top'), mapS = $('#projects'), keyS = $('#contact');
   const T0 = .48, STEPS = [[0, 0], [.05, 0], [.2, 1], [.3, 1], [.44, 2], [T0, 2.4], [1, 2.4]];
   const homeP = q => { for (let i = 1; i < STEPS.length; i++) if (q <= STEPS[i][0]) { const [a, x] = STEPS[i - 1], [b, y] = STEPS[i]; return x + (y - x) * (q - a) / (b - a); } return 2.4; };
-  const M0 = .1, prog = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
-  const jump = (el, q) => { const r = el.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + q * (r.height - innerHeight), behavior: calm ? 'auto' : 'smooth' }); };
+  // measured against the sticky frame, not the window: on a phone the window changes height when the address bar slides away
+  const M0 = .1, travel = el => Math.max(1, el.offsetHeight - el.firstElementChild.offsetHeight), prog = el => clamp(-el.getBoundingClientRect().top / travel(el));
+  const jump = (el, q) => { const r = el.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + q * travel(el), behavior: calm ? 'auto' : 'smooth' }); };
   const goSpot = i => jump(home, T0 + (i + .5) / 7 * (1 - T0));
   const goCity = i => flat ? setCity(i) : jump(mapS, i < 0 ? .03 : M0 + (i + .5) / 4 * (1 - M0));
 
-  let spot = -1, city = -2, panel = 'hero', wantDay = false, qHome = 0;
+  let spot = -1, city = -2, panel = 'hero', wantDay = false, qHome = 0, tourAt = 0, mapAt = -1, movedAt = 0;
   function setSpot(i) { if (i === spot) return; spot = i; $('#proT').textContent = PARTNERS[i][0]; $('#proD').textContent = PARTNERS[i][1];
     $$('[data-spot]').forEach(b => b.setAttribute('aria-current', +b.dataset.spot === i)); const b = $(`#pros [data-spot="${i}"]`), box = $('#pros'); if (box.scrollWidth > box.clientWidth) box.scrollTo({ left: b.offsetLeft - box.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); if (scene) scene.S.spot = i; }
   function setCity(i) { if (i === city) return; city = i; $$('.city').forEach(c => c.classList.toggle('on', +c.dataset.city === i)); $$('#tabs button').forEach(b => b.setAttribute('aria-selected', +b.dataset.go === i)); $$('#labels button').forEach(b => b.setAttribute('aria-current', +b.dataset.go === i)); if (scene) scene.S.city = i; }
@@ -96,31 +98,32 @@ const PROJECTS = [
     if (!flat) {
       qHome = prog(home); const n = qHome < .075 ? 'hero' : qHome > .11 && qHome < .32 ? 'nums' : qHome > .41 ? 'tour' : '';
       if (n !== panel) { panel = n; $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.panel === n)); $('#tools').classList.toggle('off', n !== 'hero'); $('#leads').classList.toggle('on', n === 'nums'); $('#shadeTour').classList.toggle('on', n === 'tour'); $('#homeStick').classList.toggle('grab', n === 'hero' || n === 'nums'); }
-      setSpot(clamp(Math.floor((qHome - T0) / (1 - T0) * 7), 0, 6)); setDay();
-      const m = prog(mapS); setCity(m < M0 ? -1 : clamp(Math.floor((m - M0) / (1 - M0) * 4), 0, 3));
+      const u = (qHome - T0) / (1 - T0) * 7; tourAt = clamp(u - .5, 0, 6); setSpot(clamp(Math.floor(u), 0, 6)); setDay();
+      const m = prog(mapS), w = (m - M0) / (1 - M0) * 4; mapAt = w >= .5 ? Math.min(3, w - .5) : clamp((m - M0 * .5) / (M0 * .5 + (1 - M0) / 8)) - 1; setCity(m < M0 ? -1 : clamp(Math.floor(w), 0, 3));
     }
     if (scene) {
-      const S = scene.S; if (best) { S.stage = best; const r = keyS.getBoundingClientRect(); S.tp = best === 'home' ? homeP(qHome) : best === 'key' ? clamp((vh - r.top) / (r.height + vh)) : 0; if (best === 'home' && qHome > .35) S.dragT = S.tiltT = 0; }
+      const S = scene.S; S.tft = tourAt; S.cft = mapAt; if (best) { S.stage = best; const r = keyS.getBoundingClientRect(); S.tp = best === 'home' ? homeP(qHome) : best === 'key' ? clamp((vh - r.top) / (r.height + vh)) : 0; if (best === 'home' && qHome > .35) S.dragT = S.tiltT = 0; }
       const near = (el, k) => el.getBoundingClientRect().top < vh * k; if (near(mapS, 3)) scene.need('map'); if (near(keyS, 3)) scene.need('key');
-      best && !document.hidden ? scene.start() : scene.stop();
+      best && !document.hidden && !gone ? scene.start() : scene.stop();
     }
     if (!calm) for (const el of planes) { const r = el.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue; const t = (r.top + r.height / 2 - vh / 2) / vh, m = el._m || [0, 0]; el.style.transform = `rotateY(${(t * -11 + m[0] * 9).toFixed(2)}deg) rotateX(${(t * 5 - m[1] * 7).toFixed(2)}deg)`; }
   }
   const planes = $$('[data-tilt] .plane');
   let tick = 0; const ask = () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; onScroll(); }); };
-  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); document.addEventListener('visibilitychange', ask);
+  addEventListener('scroll', () => { movedAt = performance.now(); ask(); }, { passive: true }); addEventListener('resize', ask); document.addEventListener('visibilitychange', ask);
 
   /* ---------- labels that follow the model ---------- */
   const dots = $$('#dots button'), lbls = $$('#labels button'), refs = $$('#labels .ref'), lines = $$('#leads path'), pts = $$('#leads circle'), rows = $$('#nums li');
+  let partnersW = 0; const measure = () => { partnersW = $('#partners').offsetWidth; }; measure(); addEventListener('resize', measure);
   const place = (el, p, ok) => { el.hidden = !ok; if (ok) el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; };
   function overlay(sc) {
     const S = sc.S, wide = !matchMedia('(max-width:900px) and (max-aspect-ratio:13/10),(max-aspect-ratio:95/100)').matches;
     if (S.stage === 'home') {
-      const show = S.p > 2.05 && panel === 'tour', lim = wide ? innerWidth - $('#partners').offsetWidth - 70 : innerWidth, low = wide ? innerHeight : innerHeight * .5;
+      const show = S.p > 2.05 && panel === 'tour', lim = wide ? innerWidth - partnersW - 70 : innerWidth, low = wide ? innerHeight : innerHeight * .5;
       dots.forEach((d, i) => { const p = show && sc.project(sc.spotPoint(i)); place(d, p, show && p.on && p.x > 20 && p.x < lim && p.y > 84 && p.y < low); });
       if (panel === 'nums' && wide) [15, 11, 7, 3].forEach((lv, i) => { const a = sc.project(sc.floorPoint(lv, 1)), r = rows[i].getBoundingClientRect(), bx = r.left, by = r.bottom - .5, kx = Math.max(a.x + 30, bx - 70); lines[i].setAttribute('d', `M${a.x} ${a.y}L${kx} ${by}H${bx}`); pts[i].setAttribute('cx', a.x); pts[i].setAttribute('cy', a.y); });
     } else if (S.stage === 'map') {
-      lbls.forEach((l, i) => { const v = sc.cityPoint(i), p = v && sc.project(v); place(l, p && { x: p.x - l.offsetWidth / 2, y: p.y - 40 }, !!p && p.on && p.y > 118 && p.y < (wide ? innerHeight : innerHeight * .5)); });
+      lbls.forEach((l, i) => { const v = sc.cityPoint(i), p = v && sc.project(v); place(l, p && { x: p.x, y: p.y - 40 }, !!p && p.on && p.y > 118 && p.y < (wide ? innerHeight : innerHeight * .5)); });
       refs.forEach((l, i) => { const v = sc.refPoint(i), p = v && sc.project(v); place(l, p && { x: p.x + 10, y: p.y - 12 }, !!p && p.on && S.city < 0 && wide); });
     }
   }
@@ -136,12 +139,20 @@ const PROJECTS = [
   const nav = $('#nav'), burger = $('#burger'); burger.onclick = () => burger.setAttribute('aria-expanded', nav.classList.toggle('open'));
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; nav.classList.remove('open'); burger.setAttribute('aria-expanded', false); const el = $(a.getAttribute('href')); if (!el) return; e.preventDefault(); const y = scrollY + el.getBoundingClientRect().top - (el.matches('.stage') ? 0 : el.matches('.block') ? 26 : 84); scrollTo({ top: y, behavior: calm || Math.abs(y - scrollY) > innerHeight * 3 ? 'auto' : 'smooth' }); });
 
+  /* Mouse: drag turns the model. Finger: the page always scrolls, and only the sideways part of the swipe also turns the model. */
   for (const st of [$('#homeStick'), $('#mapStick')]) {
-    let from = null;
-    st.addEventListener('pointerdown', e => { if (!scene || e.button || e.target.closest('button,a,.panel.on>*,.city.on>*')) return; from = { x: e.clientX, y: e.clientY, d: scene.S.dragT, t: scene.S.tiltT, m: 0 }; });
-    addEventListener('pointermove', e => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; from.m = Math.max(from.m, Math.hypot(dx, dy)); if (st.id === 'homeStick' && qHome > .35) return; scene.S.dragT = from.d - dx * .0062; if (e.pointerType === 'mouse') scene.S.tiltT = clamp(from.t + dy * .002, -.1, .4); });
-    const end = e => { if (!from) return; const click = from.m < 6 && e.type === 'pointerup'; from = null; if (!click) return; if (st.id === 'mapStick') { const c = scene.pickCity(e.clientX, e.clientY); if (c >= 0) goCity(c); } else if (qHome < .075 && e.clientX < innerWidth * (innerWidth > 900 ? .56 : 1)) goSpot(0); };
-    addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    const home = st.id === 'homeStick', busy = () => home && qHome > .35, off = e => !scene || e.target.closest('button,a,.panel.on>*,.city.on>*');
+    let from = null, moved = 0, finger = null;
+    st.addEventListener('pointerdown', e => { moved = 0; if (e.pointerType !== 'mouse' || e.button || off(e)) return; from = { x: e.clientX, y: e.clientY, d: scene.S.dragT, t: scene.S.tiltT }; });
+    addEventListener('pointermove', e => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; moved = Math.max(moved, Math.hypot(dx, dy)); if (!scene || busy()) return; scene.S.dragT = from.d - dx * .0062; scene.S.tiltT = clamp(from.t + dy * .002, -.1, .4); });
+    addEventListener('pointerup', () => { from = null; });
+    st.addEventListener('touchstart', e => { finger = off(e) || e.touches.length > 1 ? null : { x: e.touches[0].clientX, d: scene.S.dragT }; }, { passive: true });
+    st.addEventListener('touchmove', e => { if (finger && scene && !busy()) scene.S.dragT = finger.d - (e.touches[0].clientX - finger.x) * .007; }, { passive: true });
+    st.addEventListener('click', e => {
+      if (off(e) || moved > 6 || performance.now() - movedAt < 400) return; // a tap that only stops the scroll is not a click
+      if (!home) { const c = scene.pickCity(e.clientX, e.clientY); if (c >= 0) goCity(c); }
+      else if (matchMedia('(hover: hover)').matches && qHome < .075 && e.clientX < innerWidth * .56) goSpot(0);
+    });
   }
   addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || calm) return; if (scene) { scene.S.tmx = e.clientX / innerWidth * 2 - 1; scene.S.tmy = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
   if (!calm && matchMedia('(hover:hover)').matches) $$('[data-tilt]').forEach(el => {
@@ -155,7 +166,7 @@ const PROJECTS = [
   function openProject(i) {
     const p = PROJECTS[i], many = p.imgs.length > 1;
     $('#dlgB').innerHTML = `<div class="gal"><div class="rail" tabindex="0" aria-label="תמונות">${p.imgs.length ? p.imgs.map((s, k) => `<img src="${I + s}" alt="${esc(p.name)}, תמונה ${k + 1}">`).join('') : `<div class="none">${mark}</div>`}</div>${many ? `<button class="go p" aria-label="הקודמת"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button><button class="go n" aria-label="הבאה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><span class="cnt">1 מתוך ${p.imgs.length}</span>` : ''}</div>
-      <div class="dtx"><div class="c">${CITIES[p.city].name}</div><h3 id="dlgT">${p.name}</h3>${p.desc.map(d => `<p>${d}</p>`).join('')}${p.stats ? `<ul>${p.stats.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}<div class="btns"><a class="btn navy" href="#contact" data-proj="${esc(p.name)}">לפרטים על הפרויקט</a><a class="btn line" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent('היי יהודה, אשמח לפרטים על הפרויקט: ' + p.name)}">וואטסאפ</a></div></div>`;
+      <div class="dtx"><div class="c">${CITIES[p.city].name}</div><h3 id="dlgT">${p.name}</h3>${p.desc.map(d => `<p>${d}</p>`).join('')}${p.stats ? `<ul>${p.stats.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}<div class="btns"><a class="btn navy" href="#contact" data-proj="${esc(p.name)}">לפרטים על הפרויקט</a><a class="btn line" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent('היי ישראל, אשמח לפרטים על הפרויקט: ' + p.name)}">וואטסאפ</a></div></div>`;
     const rail = $('.rail', dlg), at = () => Math.round(Math.abs(rail.scrollLeft) / rail.clientWidth), go = k => rail.scrollTo({ left: -clamp(at() + k, 0, p.imgs.length - 1) * rail.clientWidth, behavior: 'smooth' });
     if (many) { $('.go.n', dlg).onclick = () => go(1); $('.go.p', dlg).onclick = () => go(-1); rail.onscroll = () => { $('.cnt', dlg).textContent = `${at() + 1} מתוך ${p.imgs.length}`; }; rail.onkeydown = e => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(-1); } }; }
     dlg.showModal(); dlg.scrollTop = 0;
@@ -166,7 +177,7 @@ const PROJECTS = [
   /* ---------- form ---------- */
   const f = $('#lead'), ok = $('#ok');
   f.onsubmit = e => {
-    e.preventDefault(); const data = {}, lines = ['היי יהודה, הגעתי מהאתר של BE CAL'];
+    e.preventDefault(); const data = {}, lines = ['היי ישראל, הגעתי מהאתר של BE CAL'];
     new FormData(f).forEach((v, k) => { data[k] = v = String(v).trim(); if (v) lines.push(k + ': ' + v); });
     const url = `https://wa.me/${WA}?text=${encodeURIComponent(lines.join('\n'))}`;
     if (SHEET_URL) { data['עמוד'] = location.href; fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) }).catch(() => {}); }
@@ -191,16 +202,19 @@ const PROJECTS = [
   if ('IntersectionObserver' in window && !calm) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('pre'); io.unobserve(e.target); } }), { threshold: .06 }); $$('.rv').forEach(el => { if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('pre'); io.observe(el); } }); }
 
   /* ---------- start the 3D, or fall back to pictures of it ---------- */
-  function goFlat() { if (flat) return; flat = true; root.classList.add('flat'); setCity(0); setSpot(0); onScroll(); }
+  function goFlat() { if (flat) return; const here = [...$$('main > section')].reverse().find(s => s.getBoundingClientRect().top < 100); flat = true; root.classList.add('flat'); setCity(0); setSpot(0); if (scrollY > 60 && here) scrollTo({ top: scrollY + here.getBoundingClientRect().top, behavior: 'instant' }); onScroll(); }
   // software-only graphics would crawl, so those visitors get the pictures (?3d in the address forces the model)
   const force = /[?&]3d\b/.test(location.search);
   const gl = () => { try { const c = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !force }); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; } };
   onScroll();
   if (!gl() || navigator.connection?.saveData) goFlat();
   else (window.BECAL_SCENE ? Promise.resolve(window.BECAL_SCENE) : import(new URL('assets/js/scene/main.js', document.baseURI))).then(async m => {
-    $('#scene').addEventListener('webglcontextlost', () => { scene?.stop(); scene = null; root.classList.remove('ready', 'day'); goFlat(); });
-    scene = await m.createScene($('#scene'), { calm, onFrame: overlay, onSlow() { if (force || qHome > .05 || !scene) return; scene.stop(); scene = null; root.classList.remove('ready', 'day'); goFlat(); } }); window.becalScene = scene;
+    let lost = 0; const drop = () => { if (!scene) return; scene.stop(); scene = null; root.classList.remove('ready', 'day'); goFlat(); };
+    $('#scene').addEventListener('webglcontextlost', () => { scene?.stop(); gone = true; const wait = () => { lost = setTimeout(() => document.hidden ? wait() : drop(), 4000); }; wait(); });
+    $('#scene').addEventListener('webglcontextrestored', () => { clearTimeout(lost); setTimeout(() => { gone = false; scene?.restore(); onScroll(); }, 80); }); // three.js has to finish its own recovery first
+    scene = await m.createScene($('#scene'), { calm, onFrame: overlay, touch: matchMedia('(pointer: coarse)').matches, onSlow() { if (!force && qHome <= .05) drop(); } }); window.becalScene = scene;
     if (qHome > .05) scene.S.build = 1; scene.S.spot = Math.max(0, spot); scene.S.city = city; setDay(); onScroll();
     await scene.warm(); root.classList.add('ready'); onScroll();
+    setTimeout(() => scene?.prepare(), 600);
   }).catch(e => { console.warn('3D unavailable', e); goFlat(); });
 }
