@@ -21,8 +21,6 @@
 <a class="skip" href="#services">דילוג לתוכן</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="138 6 428 348"><g fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M189 345A207 207 0 1 1 515 345"/><path d="M213 341H289V180L376 155V341H331V215L247 238V341M331 165V90L418 115V341H490M418 219L462 231V341"/></g></symbol></svg>
 
-<canvas id="scene" aria-hidden="true"></canvas>
-
 <header class="hdr">
   <div class="bar">
     <a class="brand" href="#top" aria-label="BE CAL בי כאל, לראש הדף"><svg aria-hidden="true"><use href="#mark"/></svg><span dir="ltr">BE CAL</span></a>
@@ -38,44 +36,28 @@
 </header>
 
 <main>
-<!-- ============ the building: hero, numbers, a walk through the apartment ============ -->
-<section class="stage" id="top" data-stage="home">
-  <div class="stick grab" id="homeStick">
-    <div class="load" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/></svg></div>
-    <div class="shade light" id="shadeTour"></div>
-    <svg class="leads" id="leads" aria-hidden="true"></svg>
-    <div id="dots"></div>
-
-    <div class="panel dark hero on" data-panel="hero">
-      <h1>נדל״ן עם ניסיון, מקצועיות ויחס אישי</h1>
-      <div class="sub">הבית שלכם. ההשקעה שלכם. הליווי שלנו.</div>
-      <p>חברת BE CAL מתמחה בשיווק, מכירה, השכרה וניהול נכסים ופרויקטים ברחבי הארץ, בדגש על ירושלים והסביבה.</p>
-      <div class="btns"><a class="btn gold" href="#contact">בואו נדבר על הנכס שלכם</a><a class="btn ghost" href="#projects">לפרויקטים שלנו</a></div>
-    </div>
-
-    <div class="panel dark nums-p" data-panel="nums">
-      <h2>הניסיון שלנו במספרים</h2>
-      <ul class="nums" id="nums">
-        <li><b><bdi dir="ltr">16+</bdi></b><span>שנות ניסיון בעולם המכירות</span></li>
-        <li><b>6</b><span>שנות פעילות של חברת BE&nbsp;CAL</span></li>
-        <li><b>מאות</b><span>נכסים שנמכרו והושכרו</span></li>
-        <li><b>ארצי</b><span>פעילות בפרויקטים מובילים ברחבי הארץ</span></li>
-      </ul>
-    </div>
-
-    <div class="panel tour" data-panel="tour" id="partners">
-      <h2>רשת מקצועית שסוגרת לכם את כל הפינות</h2>
-      <p class="lede">אנשים שעבדנו איתם ותוכלו לסמוך עליהם, מהחוזה ועד הברז במקלחת. לחצו על נקודה בדירה.</p>
-      <div class="pro" aria-live="polite"><h3 id="proT"></h3><p id="proD"></p></div>
-      <div class="pros" id="pros"></div>
-      <div class="tones" id="tones" role="group" aria-label="גוון הנגרות והבדים"><span>גוון הנגרות והבדים</span></div>
-    </div>
-
-    <div class="tools" id="tools">
-      <div class="seg" role="group" aria-label="שעת היום בדגם"><button type="button" data-day="0" aria-pressed="true">לילה</button><button type="button" data-day="1" aria-pressed="false">יום</button></div>
-      <span>גררו לסיבוב, לחצו כדי להיכנס פנימה</span>
-    </div>
+<!-- ============ opening: the logo as a model ============ -->
+<section class="hero night" id="top">
+  <div class="slot" id="s-home" data-stage="home"></div>
+  <div class="fade"></div>
+  <div class="wrap"><div class="copy">
+    <h1>נדל״ן עם ניסיון, מקצועיות ויחס אישי</h1>
+    <div class="sub">הבית שלכם. ההשקעה שלכם. הליווי שלנו.</div>
+    <p>חברת BE CAL מתמחה בשיווק, מכירה, השכרה וניהול נכסים ופרויקטים ברחבי הארץ, בדגש על ירושלים והסביבה.</p>
+    <div class="btns"><a class="btn gold" href="#contact">בואו נדבר על הנכס שלכם</a><a class="btn ghost" href="#projects">לפרויקטים שלנו</a></div>
+  </div></div>
+  <div class="tools live" role="group" aria-label="הדגם">
+    <button type="button" data-day="0" aria-pressed="true">לילה</button><button type="button" data-day="1" aria-pressed="false">יום</button><button type="button" id="open" aria-pressed="false">פירוק לקומות</button>
   </div>
+</section>
+
+<section class="night" id="numbers" aria-label="הניסיון שלנו במספרים">
+  <ul class="wrap nums">
+    <li><b><bdi dir="ltr">16+</bdi></b><span>שנות ניסיון בעולם המכירות</span></li>
+    <li><b>6</b><span>שנות פעילות של חברת BE&nbsp;CAL</span></li>
+    <li><b>מאות</b><span>נכסים שנמכרו והושכרו</span></li>
+    <li><b>ארצי</b><span>פעילות בפרויקטים מובילים ברחבי הארץ</span></li>
+  </ul>
 </section>
 
 <!-- ============ services ============ -->
@@ -84,24 +66,20 @@
     <h2 class="rv">כל מה שנדרש כדי שעסקת הנדל״ן תהיה פשוטה</h2>
     <p class="lede rv">אנחנו מלווים אתכם משלב החיפוש ועד קבלת המפתח, עם אנשי מקצוע שמוכרים לנו אישית.</p>
     <ul class="svc" id="svc"></ul>
+    <button type="button" class="btn line more" id="more">לכל 12 השירותים</button>
   </div>
 </section>
 
-<!-- ============ projects on the relief map ============ -->
-<section class="stage on-dark" id="projects" data-stage="map">
-  <div class="stick grab" id="mapStick">
-    <div class="shade night"></div>
-    <div id="labels"></div>
-    <div class="mapui">
-      <div class="tabs" id="tabs" role="tablist" aria-label="ערים"></div>
-      <div class="city intro on" data-city="-1">
-        <h2>פרויקטים ומתחמים שליווינו ברחבי הארץ</h2>
-        <p class="lede">מפרויקטי מחיר למשתכן ועד פרויקטי יוקרה, עם הישגים מדידים בשטח.</p>
-        <p class="hintmap">לחצו על עיר במפה, או המשיכו לגלול. כל בניין על המפה הוא פרויקט.</p>
-      </div>
-      <div id="cities" style="display:contents"></div>
-    </div>
-  </div>
+<!-- ============ projects, beside the relief map ============ -->
+<section class="night split" id="projects">
+  <div class="slot" id="s-map" data-stage="map"><div id="labels" class="live"></div><button type="button" class="whole live" id="whole" hidden>חזרה למפה המלאה</button></div>
+  <div class="fade"></div>
+  <div class="wrap"><div class="side">
+    <div class="head"><h2>פרויקטים ומתחמים שליווינו ברחבי הארץ</h2>
+    <p class="lede">מפרויקטי מחיר למשתכן ועד פרויקטי יוקרה, עם הישגים מדידים בשטח.</p></div>
+    <div class="body"><div class="tabs" id="tabs" role="tablist" aria-label="ערים"></div>
+    <div class="cities" id="cities"></div></div>
+  </div></div>
 </section>
 
 <!-- ============ the International Quarter + listings ============ -->
@@ -134,8 +112,22 @@
   </div>
 </section>
 
+<!-- ============ the partner network, inside the apartment ============ -->
+<section class="block white" id="partners">
+  <div class="wrap flat3d">
+    <div class="head"><h2>רשת מקצועית שסוגרת לכם את כל הפינות</h2>
+    <p class="lede">אנשים שעבדנו איתם ותוכלו לסמוך עליהם, מהחוזה ועד הברז במקלחת. בחרו תחום וראו את המקום שלו בדירה.</p></div>
+    <div class="slot frame" id="s-apt" data-stage="apt"><div id="dots" class="live"></div></div>
+    <div class="body">
+      <div class="pros" id="pros"></div>
+      <div class="pro" aria-live="polite"><h3 id="proT"></h3><p id="proD"></p></div>
+      <div class="tones live" id="tones" role="group" aria-label="גוון הנגרות והבדים"><span>גוון הנגרות והבדים</span></div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ about ============ -->
-<section class="block white" id="about">
+<section class="block" id="about">
   <div class="wrap about">
     <figure class="founder rv" data-tilt><div class="plane"><img src="assets/img/yehuda-founder.jpg" alt="יהודה כהן" loading="lazy"><figcaption><b>יהודה כהן</b><span>מייסד ובעלים של BE CAL</span></figcaption></div></figure>
     <div class="rv">
@@ -158,7 +150,7 @@
   </div>
 </section>
 
-<section class="block round-b" id="reviews" style="padding-block:clamp(38px,4vw,56px)">
+<section class="block white round-b" id="reviews" style="padding-block:clamp(38px,4vw,56px)">
   <div class="wrap">
     <div class="rev rv"><div><h2 style="font-size:clamp(1.6rem,2.7vw,2.3rem)">עבדתם איתנו? ספרו על החוויה</h2><p class="lede">אנחנו מפרסמים רק המלצות אמיתיות, שנכתבו על ידי הלקוחות עצמם. נשמח לפרסם גם את שלכם, בשמכם ובתמונה.</p></div>
     <a class="btn navy" href="https://wa.me/972505840144?text=%D7%94%D7%99%D7%99%20%D7%99%D7%94%D7%95%D7%93%D7%94%2C%20%D7%A8%D7%A6%D7%99%D7%AA%D7%99%20%D7%9C%D7%A9%D7%AA%D7%A3%20%D7%94%D7%9E%D7%9C%D7%A6%D7%94%3A" target="_blank" rel="noopener">כתבו לנו המלצה</a></div>
@@ -167,8 +159,10 @@
 </section>
 
 <!-- ============ contact: the key ============ -->
-<section class="stage" id="contact" data-stage="key">
-  <div class="wrap contact"><div class="cbox">
+<section class="night split" id="contact">
+  <div class="slot" id="s-key" data-stage="key"></div>
+  <div class="fade"></div>
+  <div class="wrap"><div class="side">
     <h2>הדרך שלכם לנכס הבא מתחילה בשיחה אחת</h2>
     <p class="lede">השאירו פרטים ונחזור אליכם אישית, או דברו איתנו ישירות בטלפון ובוואטסאפ.</p>
     <div class="clines"><span>יהודה כהן <a href="tel:+972505840144" dir="ltr">050-584-0144</a></span><span>ישראל מזרחי <a href="tel:+972584128725" dir="ltr">058-412-8725</a></span><a href="https://wa.me/972584128725" target="_blank" rel="noopener">וואטסאפ</a><span>א׳–ה׳, 9:00 עד 19:00</span></div>

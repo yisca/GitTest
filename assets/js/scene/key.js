@@ -19,6 +19,6 @@ export function makeKey() {
   const r = rng(3), n = 150, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (r() - .5) * 13; p[i * 3 + 1] = (r() - .5) * 11; p[i * 3 + 2] = (r() - .5) * 8 - 1; }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const dust = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffd794, size: .035, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); group.add(dust);
-  function update(time, spin) { key.rotation.y = spin; key.rotation.z = .16 + Math.sin(time * .6) * .025; key.position.y = 1.75 + Math.sin(time * .8) * .07; dust.rotation.y = time * .02; }
+  function update(time, spin, lean = .16) { key.rotation.order = 'ZYX'; key.rotation.y = spin; key.rotation.z = lean + Math.sin(time * .6) * .025; key.position.y = 1.75 + Math.sin(time * .8) * .07; dust.rotation.y = time * .02; }
   return { group, update };
 }

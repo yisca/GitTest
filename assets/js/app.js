@@ -59,107 +59,93 @@ const PROJECTS = [
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mark = '<svg aria-hidden="true"><use href="#mark"/></svg>';
-  let scene = null, flat = false, gone = false;
+  const finger = matchMedia('(pointer: coarse)').matches;
+  let scene = null, gone = false;
 
   /* ---------- content ---------- */
   $('#svc').innerHTML = SERVICES.map(([t, d, i]) => `<li class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${i}</svg><div><h3>${t}</h3><p>${d}</p></div></li>`).join('');
   $('#pros').innerHTML = PARTNERS.map(([t], i) => `<button type="button" data-spot="${i}">${t}</button>`).join('');
   $('#dots').innerHTML = PARTNERS.map(([t], i) => `<button type="button" class="dot" data-spot="${i}" aria-label="${t}" hidden></button>`).join('');
   $('#tones').insertAdjacentHTML('beforeend', TONES.map(([n, c], i) => `<button type="button" data-tone="${i}" aria-pressed="${!i}" aria-label="${n}" title="${n}"><i style="--c:${c}"></i></button>`).join(''));
-  $('#tabs').innerHTML = ['כולם', ...CITIES.map(c => c.name)].map((n, i) => `<button type="button" role="tab" data-go="${i - 1}" aria-selected="${!i}">${n}</button>`).join('');
+  $('#tabs').innerHTML = CITIES.map((c, i) => `<button type="button" role="tab" data-go="${i}" aria-selected="${!i}">${c.name}</button>`).join('');
   $('#cities').innerHTML = CITIES.map((c, ci) => {
     const P = PROJECTS.map((p, i) => [p, i]).filter(([p]) => p.city === ci);
-    return `<div class="city" data-city="${ci}"><h2>${c.name}</h2><p>${c.sub}</p>${c.ach ? `<div class="ach">${c.ach.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` : ''}
+    return `<div class="city${ci ? '' : ' on'}" data-city="${ci}"><p>${c.sub}</p>${c.ach ? `<div class="ach">${c.ach.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` : ''}
       <div class="cards ${P.length === 1 ? 'one' : P.length === 3 ? 'three' : ''}">${P.map(([p, i]) => `<button type="button" class="card" data-p="${i}" data-tilt="card">${p.imgs.length ? `<img src="${I + p.imgs[0]}" alt="" loading="lazy">` : mark}<span>${p.name}<small>${p.note}</small></span></button>`).join('')}</div></div>`;
   }).join('');
   $('#labels').innerHTML = CITIES.map((c, i) => `<button type="button" class="lbl" data-go="${i}" hidden>${c.name}</button>`).join('') + REFS.map(n => `<span class="lbl ref" hidden>${n}</span>`).join('');
-  $('#leads').innerHTML = '<path/><circle r="3.500"/>'.repeat(4);
   $('#yr').textContent = new Date().getFullYear();
 
-  /* ---------- scroll: which stage, how far ---------- */
-  const secs = $$('[data-stage]'), home = $('#top'), mapS = $('#projects'), keyS = $('#contact');
-  const T0 = .48, STEPS = [[0, 0], [.05, 0], [.2, 1], [.3, 1], [.44, 2], [T0, 2.4], [1, 2.4]];
-  const homeP = q => { for (let i = 1; i < STEPS.length; i++) if (q <= STEPS[i][0]) { const [a, x] = STEPS[i - 1], [b, y] = STEPS[i]; return x + (y - x) * (q - a) / (b - a); } return 2.4; };
-  // measured against the sticky frame, not the window: on a phone the window changes height when the address bar slides away
-  const M0 = .1, travel = el => Math.max(1, el.offsetHeight - el.firstElementChild.offsetHeight), prog = el => clamp(-el.getBoundingClientRect().top / travel(el));
-  const jump = (el, q) => { const r = el.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + q * travel(el), behavior: calm ? 'auto' : 'smooth' }); };
-  const goSpot = i => jump(home, T0 + (i + .5) / 7 * (1 - T0));
-  const goCity = i => flat ? setCity(i) : jump(mapS, i < 0 ? .03 : M0 + (i + .5) / 4 * (1 - M0));
-
-  let spot = -1, city = -2, panel = 'hero', wantDay = false, qHome = 0, tourAt = 0, mapAt = -1, movedAt = 0;
-  function setSpot(i) { if (i === spot) return; spot = i; $('#proT').textContent = PARTNERS[i][0]; $('#proD').textContent = PARTNERS[i][1];
-    $$('[data-spot]').forEach(b => b.setAttribute('aria-current', +b.dataset.spot === i)); const b = $(`#pros [data-spot="${i}"]`), box = $('#pros'); if (box.scrollWidth > box.clientWidth) box.scrollTo({ left: b.offsetLeft - box.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); if (scene) scene.S.spot = i; }
-  function setCity(i) { if (i === city) return; city = i; $$('.city').forEach(c => c.classList.toggle('on', +c.dataset.city === i)); $$('#tabs button').forEach(b => b.setAttribute('aria-selected', +b.dataset.go === i)); $$('#labels button').forEach(b => b.setAttribute('aria-current', +b.dataset.go === i)); if (scene) scene.S.city = i; }
-  function setDay() { const d = wantDay && qHome < .07; root.classList.toggle('day', d); if (scene) scene.S.dayT = d ? 1 : 0; }
-
-  function onScroll() {
-    const vh = innerHeight; let best = '', area = 0;
-    for (const s of secs) { const r = s.getBoundingClientRect(), a = Math.min(r.bottom, vh) - Math.max(r.top, 0); if (a > area) { area = a; best = s.dataset.stage; } }
-    if (!flat) {
-      qHome = prog(home); const n = qHome < .075 ? 'hero' : qHome > .11 && qHome < .32 ? 'nums' : qHome > .41 ? 'tour' : '';
-      if (n !== panel) { panel = n; $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.panel === n)); $('#tools').classList.toggle('off', n !== 'hero'); $('#leads').classList.toggle('on', n === 'nums'); $('#shadeTour').classList.toggle('on', n === 'tour'); $('#homeStick').classList.toggle('grab', n === 'hero' || n === 'nums'); }
-      const u = (qHome - T0) / (1 - T0) * 7; tourAt = clamp(u - .5, 0, 6); setSpot(clamp(Math.floor(u), 0, 6)); setDay();
-      const m = prog(mapS), w = (m - M0) / (1 - M0) * 4; mapAt = w >= .5 ? Math.min(3, w - .5) : clamp((m - M0 * .5) / (M0 * .5 + (1 - M0) / 8)) - 1; setCity(m < M0 ? -1 : clamp(Math.floor(w), 0, 3));
-    }
-    if (scene) {
-      const S = scene.S; S.tft = tourAt; S.cft = mapAt; if (best) { S.stage = best; const r = keyS.getBoundingClientRect(); S.tp = best === 'home' ? homeP(qHome) : best === 'key' ? clamp((vh - r.top) / (r.height + vh)) : 0; if (best === 'home' && qHome > .35) S.dragT = S.tiltT = 0; }
-      const near = (el, k) => el.getBoundingClientRect().top < vh * k; if (near(mapS, 3)) scene.need('map'); if (near(keyS, 3)) scene.need('key');
-      best && !document.hidden && !gone ? scene.start() : scene.stop();
-    }
-    if (!calm) for (const el of planes) { const r = el.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue; const t = (r.top + r.height / 2 - vh / 2) / vh, m = el._m || [0, 0]; el.style.transform = `rotateY(${(t * -11 + m[0] * 9).toFixed(2)}deg) rotateX(${(t * 5 - m[1] * 7).toFixed(2)}deg)`; }
-  }
-  const planes = $$('[data-tilt] .plane');
-  let tick = 0; const ask = () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; onScroll(); }); };
-  addEventListener('scroll', () => { movedAt = performance.now(); ask(); }, { passive: true }); addEventListener('resize', ask); document.addEventListener('visibilitychange', ask);
-
-  /* ---------- labels that follow the model ---------- */
-  const dots = $$('#dots button'), lbls = $$('#labels button'), refs = $$('#labels .ref'), lines = $$('#leads path'), pts = $$('#leads circle'), rows = $$('#nums li');
-  let partnersW = 0; const measure = () => { partnersW = $('#partners').offsetWidth; }; measure(); addEventListener('resize', measure);
-  const place = (el, p, ok) => { el.hidden = !ok; if (ok) el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; };
-  function overlay(sc) {
-    const S = sc.S, wide = !matchMedia('(max-width:900px) and (max-aspect-ratio:13/10),(max-aspect-ratio:95/100)').matches;
-    if (S.stage === 'home') {
-      const show = S.p > 2.05 && panel === 'tour', lim = wide ? innerWidth - partnersW - 70 : innerWidth, low = wide ? innerHeight : innerHeight * .5;
-      dots.forEach((d, i) => { const p = show && sc.project(sc.spotPoint(i)); place(d, p, show && p.on && p.x > 20 && p.x < lim && p.y > 84 && p.y < low); });
-      if (panel === 'nums' && wide) [15, 11, 7, 3].forEach((lv, i) => { const a = sc.project(sc.floorPoint(lv, 1)), r = rows[i].getBoundingClientRect(), bx = r.left, by = r.bottom - .5, kx = Math.max(a.x + 30, bx - 70); lines[i].setAttribute('d', `M${a.x} ${a.y}L${kx} ${by}H${bx}`); pts[i].setAttribute('cx', a.x); pts[i].setAttribute('cy', a.y); });
-    } else if (S.stage === 'map') {
-      lbls.forEach((l, i) => { const v = sc.cityPoint(i), p = v && sc.project(v); place(l, p && { x: p.x, y: p.y - 40 }, !!p && p.on && p.y > 118 && p.y < (wide ? innerHeight : innerHeight * .5)); });
-      refs.forEach((l, i) => { const v = sc.refPoint(i), p = v && sc.project(v); place(l, p && { x: p.x + 10, y: p.y - 12 }, !!p && p.on && S.city < 0 && wide); });
-    }
-  }
-
-  /* ---------- clicks, dragging ---------- */
+  /* ---------- choices: these move the model, never the page ---------- */
+  function setSpot(i) { $('#proT').textContent = PARTNERS[i][0]; $('#proD').textContent = PARTNERS[i][1]; $$('[data-spot]').forEach(b => b.setAttribute('aria-current', +b.dataset.spot === i)); if (scene) scene.S.spot = i; }
+  function setCity(i) { $$('.city').forEach(c => c.classList.toggle('on', +c.dataset.city === i)); $$('#tabs button').forEach(b => b.setAttribute('aria-selected', +b.dataset.go === i)); flyTo(i); }
+  function flyTo(i) { $$('#labels button').forEach(b => b.setAttribute('aria-current', +b.dataset.go === i)); $('#whole').hidden = i < 0; if (scene) { scene.S.city = i; scene.S.drag = scene.S.tilt = 0; } }
+  const press = (list, on) => list.forEach(b => b.setAttribute('aria-pressed', b === on));
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-spot],[data-go],[data-tone],[data-day],[data-p],[data-service],[data-proj]'); if (!t) return; const d = t.dataset;
-    if (d.spot) goSpot(+d.spot); if (d.go) goCity(+d.go);
-    if (d.tone) { $$('[data-tone]').forEach(b => b.setAttribute('aria-pressed', b === t)); const c = TONES[+d.tone]; scene && scene.setPalette({ cab: c[2], sofa: c[3] }); }
-    if (d.day) { wantDay = d.day === '1'; $$('[data-day]').forEach(b => b.setAttribute('aria-pressed', b === t)); setDay(); }
+    if (d.spot) setSpot(+d.spot); if (d.go) setCity(+d.go);
+    if (d.tone) { press($$('[data-tone]'), t); const c = TONES[+d.tone]; scene?.setPalette({ cab: c[2], sofa: c[3] }); }
+    if (d.day) { press($$('[data-day]'), t); root.classList.toggle('day', d.day === '1'); if (scene) scene.S.day = +d.day; }
     if (d.p) openProject(+d.p); if (d.service) $('#f-service').value = d.service; if (d.proj) $('#f-msg').value = 'אשמח לפרטים על: ' + d.proj;
   });
+  $('#whole').onclick = () => flyTo(-1);
+  $('#open').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'חזרה לבניין' : 'פירוק לקומות'; if (scene) scene.S.open = +on; };
+  setSpot(0);
+  $('#more').textContent = `לכל ${SERVICES.length} השירותים`; $('#more').onclick = () => $('#svc').classList.add('all');
   const nav = $('#nav'), burger = $('#burger'); burger.onclick = () => burger.setAttribute('aria-expanded', nav.classList.toggle('open'));
-  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; nav.classList.remove('open'); burger.setAttribute('aria-expanded', false); const el = $(a.getAttribute('href')); if (!el) return; e.preventDefault(); const y = scrollY + el.getBoundingClientRect().top - (el.matches('.stage') ? 0 : el.matches('.block') ? 26 : 84); scrollTo({ top: y, behavior: calm || Math.abs(y - scrollY) > innerHeight * 3 ? 'auto' : 'smooth' }); });
+  document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) { nav.classList.remove('open'); burger.setAttribute('aria-expanded', false); } });
 
-  /* Mouse: drag turns the model. Finger: the page always scrolls, and only the sideways part of the swipe also turns the model. */
-  for (const st of [$('#homeStick'), $('#mapStick')]) {
-    const home = st.id === 'homeStick', busy = () => home && qHome > .35, off = e => !scene || e.target.closest('button,a,.panel.on>*,.city.on>*');
-    let from = null, moved = 0, finger = null;
-    st.addEventListener('pointerdown', e => { moved = 0; if (e.pointerType !== 'mouse' || e.button || off(e)) return; from = { x: e.clientX, y: e.clientY, d: scene.S.dragT, t: scene.S.tiltT }; });
-    addEventListener('pointermove', e => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; moved = Math.max(moved, Math.hypot(dx, dy)); if (!scene || busy()) return; scene.S.dragT = from.d - dx * .0062; scene.S.tiltT = clamp(from.t + dy * .002, -.1, .4); });
-    addEventListener('pointerup', () => { from = null; });
-    st.addEventListener('touchstart', e => { finger = off(e) || e.touches.length > 1 ? null : { x: e.touches[0].clientX, d: scene.S.dragT }; }, { passive: true });
-    st.addEventListener('touchmove', e => { if (finger && scene && !busy()) scene.S.dragT = finger.d - (e.touches[0].clientX - finger.x) * .007; }, { passive: true });
-    st.addEventListener('click', e => {
-      if (off(e) || moved > 6 || performance.now() - movedAt < 400) return; // a tap that only stops the scroll is not a click
-      if (!home) { const c = scene.pickCity(e.clientX, e.clientY); if (c >= 0) goCity(c); }
-      else if (matchMedia('(hover: hover)').matches && qHome < .075 && e.clientX < innerWidth * .56) goSpot(0);
-    });
+  /* ---------- labels that follow the model ---------- */
+  const dots = $$('#dots button'), lbls = $$('#labels button'), refs = $$('#labels .ref');
+  const place = (el, p, ok) => { if (el.hidden === ok) el.hidden = !ok; if (ok) el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; };
+  const NEAR = [[0, -44], [44, -30], [-14, 34], [-22, -46]], WIDE = [[0, -40], [24, -40], [-6, 70], [0, -40]]; // label positions from each city's tower, on the full map
+  function overlay(sc) {
+    const box = $('#' + (sc.S.stage === 'apt' ? 's-apt' : 's-map')), w = box.clientWidth, h = box.clientHeight;
+    if (sc.S.stage === 'apt') dots.forEach((d, i) => { const p = sc.project(sc.spotPoint(i)); place(d, p, p.on && p.x > 26 && p.x < w - 26 && p.y > 26 && p.y < h - 26); });
+    if (sc.S.stage === 'map') {
+      const side = w > 900, lim = side ? w * .52 : w - 40, top = side ? 90 : 6;
+      lbls.forEach((l, i) => { const p = sc.project(sc.cityPoint(i)); const [dx, dy] = sc.S.city < 0 ? (side ? WIDE : NEAR)[i] : [0, -40]; place(l, { x: p.x + dx, y: p.y + dy }, p.on && p.x > 40 && p.x < lim && p.y + dy > top && p.y < h - 10); });
+      refs.forEach((l, i) => { const p = sc.project(sc.refPoint(i)); place(l, { x: p.x + 10, y: p.y - 12 }, p.on && sc.S.city < 0 && side); });
+    }
   }
-  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || calm) return; if (scene) { scene.S.tmx = e.clientX / innerWidth * 2 - 1; scene.S.tmy = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
-  if (!calm && matchMedia('(hover:hover)').matches) $$('[data-tilt]').forEach(el => {
-    const card = el.dataset.tilt === 'card', pl = card ? el : $('.plane', el);
-    el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; if (card) pl.style.transform = `rotateY(${x * 7}deg) rotateX(${-y * 7}deg) translateZ(14px)`; else { pl._m = [x, y]; ask(); } });
-    el.addEventListener('pointerleave', () => { if (card) pl.style.transform = ''; else { pl._m = [0, 0]; ask(); } });
+
+  /* ---------- which window is on screen, and is the page at rest ---------- */
+  const slots = Object.fromEntries($$('.slot').map(e => [e.dataset.stage, e])), seen = {};
+  let moving = false, timer = 0, dialogOpen = false;
+  const best = () => Object.keys(seen).filter(k => seen[k] > 60).sort((a, b) => seen[b] - seen[a])[0];
+  function sync() {
+    if (!scene) return; const n = best();
+    if (!n || document.hidden || gone || dialogOpen || moving) return scene.stop();
+    if (scene.slot === n) return scene.start();
+    scene.show(n).then(() => { if (scene && best() === n && !moving && !gone) scene.start(); });
+  }
+  const io = new IntersectionObserver(es => { es.forEach(e => { seen[e.target.dataset.stage] = e.intersectionRect.height; }); sync(); }, { threshold: [0, .1, .25, .5, .75, 1] });
+  Object.values(slots).forEach(s => io.observe(s));
+  document.addEventListener('visibilitychange', sync);
+  /* On a phone the model holds still while the page moves, so the scroll has the whole phone to itself. */
+  addEventListener('scroll', () => { if (finger) { if (!moving) { moving = true; scene?.pause(); } clearTimeout(timer); timer = setTimeout(() => { moving = false; sync(); }, 180); } }, { passive: true });
+  const idle = async () => { while (moving || document.hidden || gone) await new Promise(r => setTimeout(r, 250)); await new Promise(r => 'requestIdleCallback' in window ? requestIdleCallback(r, { timeout: 800 }) : setTimeout(r, 60)); if (moving) await idle(); };
+
+  /* ---------- turning the model: drag with a mouse, sideways swipe with a finger (the page still scrolls) ---------- */
+  Object.values(slots).forEach(el => {
+    let from = null, far = 0; const mine = () => scene && scene.slot === el.dataset.stage;
+    const start = (x, y) => { from = { x, y, d: scene.S.drag, t: scene.S.tilt }; far = 0; scene.S.held = true; }, move = (x, y, tilt) => { far = Math.max(far, Math.hypot(x - from.x, y - from.y)); scene.S.drag = from.d - (x - from.x) * .0065; if (tilt) scene.S.tilt = clamp(from.t + (y - from.y) * .002, -.1, .4); }, end = () => { if (from && scene) scene.S.held = false; from = null; };
+    el.addEventListener('pointerdown', e => { far = 0; if (e.pointerType === 'mouse' && !e.button && mine() && !e.target.closest('button')) start(e.clientX, e.clientY); });
+    addEventListener('pointermove', e => { if (from && e.pointerType === 'mouse') move(e.clientX, e.clientY, true); }); addEventListener('pointerup', end);
+    el.addEventListener('touchstart', e => { if (mine() && e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    el.addEventListener('touchmove', e => { if (!from) return; const t = e.touches[0], dx = Math.abs(t.clientX - from.x), dy = Math.abs(t.clientY - from.y); if (moving || (!from.on && dy > 10 && dy > dx)) return end(); if (from.on || dx > 14) { from.on = true; move(t.clientX, t.clientY); } }, { passive: true }); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    if (el.dataset.stage === 'map') el.addEventListener('click', e => { if (far > 6 || moving || !mine() || e.target.closest('button')) return; const r = el.getBoundingClientRect(), c = scene.pickCity(e.clientX - r.left, e.clientY - r.top); if (c >= 0) setCity(c); });
   });
+  if (!finger && !calm) {
+    addEventListener('pointermove', e => { if (scene) { scene.S.tmx = e.clientX / innerWidth * 2 - 1; scene.S.tmy = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
+    $$('[data-tilt]').forEach(el => {
+      const card = el.dataset.tilt === 'card', pl = card ? el : $('.plane', el);
+      el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, k = card ? 7 : 9; pl.style.transform = `rotateY(${x * k}deg) rotateX(${-y * k}deg)`; });
+      el.addEventListener('pointerleave', () => { pl.style.transform = ''; });
+    });
+    const show = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('pre'); show.unobserve(e.target); } }), { rootMargin: '0px 0px 8% 0px' });
+    $$('.rv').forEach(el => { if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('pre'); show.observe(el); } });
+  }
 
   /* ---------- project dialog ---------- */
   const dlg = $('#dlg');
@@ -169,9 +155,10 @@ const PROJECTS = [
       <div class="dtx"><div class="c">${CITIES[p.city].name}</div><h3 id="dlgT">${p.name}</h3>${p.desc.map(d => `<p>${d}</p>`).join('')}${p.stats ? `<ul>${p.stats.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}<div class="btns"><a class="btn navy" href="#contact" data-proj="${esc(p.name)}">לפרטים על הפרויקט</a><a class="btn line" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent('היי ישראל, אשמח לפרטים על הפרויקט: ' + p.name)}">וואטסאפ</a></div></div>`;
     const rail = $('.rail', dlg), at = () => Math.round(Math.abs(rail.scrollLeft) / rail.clientWidth), go = k => rail.scrollTo({ left: -clamp(at() + k, 0, p.imgs.length - 1) * rail.clientWidth, behavior: 'smooth' });
     if (many) { $('.go.n', dlg).onclick = () => go(1); $('.go.p', dlg).onclick = () => go(-1); rail.onscroll = () => { $('.cnt', dlg).textContent = `${at() + 1} מתוך ${p.imgs.length}`; }; rail.onkeydown = e => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(-1); } }; }
-    dlg.showModal(); dlg.scrollTop = 0;
+    dlg.showModal(); dlg.scrollTop = 0; dialogOpen = true; sync();
   }
   $('#dlgX').onclick = () => dlg.close();
+  dlg.addEventListener('close', () => { dialogOpen = false; sync(); });
   dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('a[href="#contact"]')) dlg.close(); });
 
   /* ---------- form ---------- */
@@ -198,23 +185,24 @@ const PROJECTS = [
   }
   if (SHEET_URL) fetch(SHEET_URL + (SHEET_URL.includes('?') ? '&' : '?') + 't=' + Date.now()).then(r => r.json()).then(d => { listings(d.listings); reviews(d.reviews); }).catch(() => {});
 
-  /* ---------- reveal ---------- */
-  if ('IntersectionObserver' in window && !calm) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('pre'); io.unobserve(e.target); } }), { threshold: .06 }); $$('.rv').forEach(el => { if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('pre'); io.observe(el); } }); }
-
-  /* ---------- start the 3D, or fall back to pictures of it ---------- */
-  function goFlat() { if (flat) return; const here = [...$$('main > section')].reverse().find(s => s.getBoundingClientRect().top < 100); flat = true; root.classList.add('flat'); setCity(0); setSpot(0); if (scrollY > 60 && here) scrollTo({ top: scrollY + here.getBoundingClientRect().top, behavior: 'instant' }); onScroll(); }
-  // software-only graphics would crawl, so those visitors get the pictures (?3d in the address forces the model)
+  /* ---------- start the 3D; until then, and on devices without it, the slots show pictures of the same model ---------- */
+  // software-only graphics would crawl, so those visitors keep the pictures (?3d in the address forces the model)
   const force = /[?&]3d\b/.test(location.search);
   const gl = () => { try { const c = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !force }); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; } };
-  onScroll();
-  if (!gl() || navigator.connection?.saveData) goFlat();
-  else (window.BECAL_SCENE ? Promise.resolve(window.BECAL_SCENE) : import(new URL('assets/js/scene/main.js', document.baseURI))).then(async m => {
-    let lost = 0; const drop = () => { if (!scene) return; scene.stop(); scene = null; root.classList.remove('ready', 'day'); goFlat(); };
-    $('#scene').addEventListener('webglcontextlost', () => { scene?.stop(); gone = true; const wait = () => { lost = setTimeout(() => document.hidden ? wait() : drop(), 4000); }; wait(); });
-    $('#scene').addEventListener('webglcontextrestored', () => { clearTimeout(lost); setTimeout(() => { gone = false; scene?.restore(); onScroll(); }, 80); }); // three.js has to finish its own recovery first
-    scene = await m.createScene($('#scene'), { calm, onFrame: overlay, touch: matchMedia('(pointer: coarse)').matches, onSlow() { if (!force && qHome <= .05) drop(); } }); window.becalScene = scene;
-    if (qHome > .05) scene.S.build = 1; scene.S.spot = Math.max(0, spot); scene.S.city = city; setDay(); onScroll();
-    await scene.warm(); root.classList.add('ready'); onScroll();
-    setTimeout(() => scene?.prepare(), 600);
-  }).catch(e => { console.warn('3D unavailable', e); goFlat(); });
+  const drop = () => { scene?.quit(); $('#scene')?.remove(); scene = null; root.classList.remove('ready', 'day'); root.classList.add('flat'); return true; };
+  async function begin() {
+    if (!gl() || navigator.connection?.saveData) return drop();
+    try {
+      const canvas = document.createElement('canvas'); canvas.id = 'scene'; canvas.setAttribute('aria-hidden', 'true');
+      const m = await (window.BECAL_SCENE || import(new URL('assets/js/scene/main.js', document.baseURI))); await idle();
+      const sc = await m.createScene(canvas, { calm, touch: finger, slots, onFrame: overlay, onSlow: () => !force && drop() });
+      await sc.warm(); await idle(); scene = window.becalScene = sc; let lost = 0;
+      canvas.addEventListener('webglcontextlost', () => { sc.stop(); gone = true; const wait = () => { lost = setTimeout(() => document.hidden ? wait() : drop(), 4000); }; wait(); });
+      canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lost); setTimeout(() => { gone = false; sc.restore(); sync(); }, 80); }); // three.js has to finish its own recovery first
+      if (finger || scrollY > 80) sc.S.build = 1;
+      sc.S.day = +root.classList.contains('day'); await sc.show(best() || 'home'); root.classList.add('ready'); sync();
+      await sc.prepare(idle);
+    } catch (e) { console.warn('3D unavailable', e); drop(); }
+  }
+  requestAnimationFrame(() => setTimeout(begin, 60));
 }
