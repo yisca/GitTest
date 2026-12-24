@@ -15,9 +15,6 @@ const PARTNERS = [ // לפי סדר הנקודות בדירה (assets/js/scene/a
   ['מתקיני מקלחונים', 'פתרונות זכוכית ואמבטיה ברמה עיצובית גבוהה.'],
   ['בעלי מקצוע נוספים', 'חשמל, שיפוצים, אינסטלציה ועוד. אנשים שסומכים עליהם.']
 ];
-const TONES = [ // שם, צבע לכפתור, נגרות, בדים
-  ['נייבי', '#1b426a', 0x173a5c, 0x16385a], ['ירוק מרווה', '#6f8471', 0x5b7160, 0x647b69], ['אגוז', '#7a5234', 0x69452b, 0x8d6747], ['אבן', '#cdbc9d', 0xc4b292, 0xb7a583]
-];
 const SERVICES = [
   ['שיווק פרויקטים חדשים', 'ליווי יזמים ומפתחים: אסטרטגיה, קמפיינים ומכירות לאורך כל שלבי הפרויקט.', '<rect x="4" y="3" width="16" height="18"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/>'],
   ['מכירת נכסים', 'תמחור מדויק, חשיפה רחבה וניהול משא ומתן שמייצר את העסקה הנכונה.', '<path d="M3 11l9-7 9 7v10H3z"/><path d="M12 11v6M9.500 13.500h5"/>'],
@@ -35,9 +32,10 @@ const SERVICES = [
 const CITIES = [ // לפי סדר הערים במפה (assets/js/scene/map.js)
   { name: 'ירושלים', sub: 'הפעילות שלנו בשכונת מורדות ארנונה, לאורך השנים ובמתחמים השונים:', ach: [['מעל 80', 'נכסים שהושכרו'], ['מעל 10', 'דירות שנמכרו'], ['מעל 1,000', 'יח״ד במתחם הפעילות']] },
   { name: 'לוד', sub: 'פרויקטים פעילים, מכירה והשכרה.' },
-  { name: 'רחובות', sub: 'למעלה מ־60 נכסים שנמכרו בשש השנים האחרונות.' },
+  { name: 'רחובות', sub: 'למעלה מ־60 נכסים שנמכרו.' },
   { name: 'בת ים', sub: 'פרויקט יוקרה על קו הים.' }
 ];
+const ORDER = [1, 2, 3, 0]; // סדר הערים בכפתורים: קודם השפלה
 const REFS = ['תל אביב', 'נתב״ג', 'מודיעין'];
 const I = 'assets/img/';
 const PROJECTS = [
@@ -66,11 +64,10 @@ const PROJECTS = [
   $('#svc').innerHTML = SERVICES.map(([t, d, i]) => `<li class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${i}</svg><div><h3>${t}</h3><p>${d}</p></div></li>`).join('');
   $('#pros').innerHTML = PARTNERS.map(([t], i) => `<button type="button" data-spot="${i}">${t}</button>`).join('');
   $('#dots').innerHTML = PARTNERS.map(([t], i) => `<button type="button" class="dot" data-spot="${i}" aria-label="${t}" hidden></button>`).join('');
-  $('#tones').insertAdjacentHTML('beforeend', TONES.map(([n, c], i) => `<button type="button" data-tone="${i}" aria-pressed="${!i}" aria-label="${n}" title="${n}"><i style="--c:${c}"></i></button>`).join(''));
-  $('#tabs').innerHTML = CITIES.map((c, i) => `<button type="button" role="tab" data-go="${i}" aria-selected="${!i}">${c.name}</button>`).join('');
+  $('#tabs').innerHTML = ORDER.map((i, n) => `<button type="button" role="tab" data-go="${i}" aria-selected="${!n}">${CITIES[i].name}</button>`).join('');
   $('#cities').innerHTML = CITIES.map((c, ci) => {
     const P = PROJECTS.map((p, i) => [p, i]).filter(([p]) => p.city === ci);
-    return `<div class="city${ci ? '' : ' on'}" data-city="${ci}"><p>${c.sub}</p>${c.ach ? `<div class="ach">${c.ach.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` : ''}
+    return `<div class="city${ci === ORDER[0] ? ' on' : ''}" data-city="${ci}"><p>${c.sub}</p>${c.ach ? `<div class="ach">${c.ach.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` : ''}
       <div class="cards ${P.length === 1 ? 'one' : P.length === 3 ? 'three' : ''}">${P.map(([p, i]) => `<button type="button" class="card" data-p="${i}" data-tilt="card">${p.imgs.length ? `<img src="${I + p.imgs[0]}" alt="" loading="lazy">` : mark}<span>${p.name}<small>${p.note}</small></span></button>`).join('')}</div></div>`;
   }).join('');
   $('#labels').innerHTML = CITIES.map((c, i) => `<button type="button" class="lbl" data-go="${i}" hidden>${c.name}</button>`).join('') + REFS.map(n => `<span class="lbl ref" hidden>${n}</span>`).join('');
@@ -80,16 +77,12 @@ const PROJECTS = [
   function setSpot(i) { $('#proT').textContent = PARTNERS[i][0]; $('#proD').textContent = PARTNERS[i][1]; $$('[data-spot]').forEach(b => b.setAttribute('aria-current', +b.dataset.spot === i)); if (scene) scene.S.spot = i; }
   function setCity(i) { $$('.city').forEach(c => c.classList.toggle('on', +c.dataset.city === i)); $$('#tabs button').forEach(b => b.setAttribute('aria-selected', +b.dataset.go === i)); flyTo(i); }
   function flyTo(i) { $$('#labels button').forEach(b => b.setAttribute('aria-current', +b.dataset.go === i)); $('#whole').hidden = i < 0; if (scene) { scene.S.city = i; scene.S.drag = scene.S.tilt = 0; } }
-  const press = (list, on) => list.forEach(b => b.setAttribute('aria-pressed', b === on));
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-spot],[data-go],[data-tone],[data-day],[data-p],[data-service],[data-proj]'); if (!t) return; const d = t.dataset;
+    const t = e.target.closest('[data-spot],[data-go],[data-p],[data-service],[data-proj]'); if (!t) return; const d = t.dataset;
     if (d.spot) setSpot(+d.spot); if (d.go) setCity(+d.go);
-    if (d.tone) { press($$('[data-tone]'), t); const c = TONES[+d.tone]; scene?.setPalette({ cab: c[2], sofa: c[3] }); }
-    if (d.day) { press($$('[data-day]'), t); root.classList.toggle('day', d.day === '1'); if (scene) scene.S.day = +d.day; }
     if (d.p) openProject(+d.p); if (d.service) $('#f-service').value = d.service; if (d.proj) $('#f-msg').value = 'אשמח לפרטים על: ' + d.proj;
   });
   $('#whole').onclick = () => flyTo(-1);
-  $('#open').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'חזרה לבניין' : 'פירוק לקומות'; if (scene) scene.S.open = +on; };
   setSpot(0);
   $('#more').textContent = `לכל ${SERVICES.length} השירותים`; $('#more').onclick = () => $('#svc').classList.add('all');
   const nav = $('#nav'), burger = $('#burger'); burger.onclick = () => burger.setAttribute('aria-expanded', nav.classList.toggle('open'));
@@ -189,7 +182,7 @@ const PROJECTS = [
   // software-only graphics would crawl, so those visitors keep the pictures (?3d in the address forces the model)
   const force = /[?&]3d\b/.test(location.search);
   const gl = () => { try { const c = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !force }); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; } };
-  const drop = () => { scene?.quit(); $('#scene')?.remove(); scene = null; root.classList.remove('ready', 'day'); root.classList.add('flat'); return true; };
+  const drop = () => { scene?.quit(); $('#scene')?.remove(); scene = null; root.classList.remove('ready'); root.classList.add('flat'); return true; };
   async function begin() {
     if (!gl() || navigator.connection?.saveData) return drop();
     try {
@@ -200,7 +193,7 @@ const PROJECTS = [
       canvas.addEventListener('webglcontextlost', () => { sc.stop(); gone = true; const wait = () => { lost = setTimeout(() => document.hidden ? wait() : drop(), 4000); }; wait(); });
       canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lost); setTimeout(() => { gone = false; sc.restore(); sync(); }, 80); }); // three.js has to finish its own recovery first
       if (finger || scrollY > 80) sc.S.build = 1;
-      sc.S.day = +root.classList.contains('day'); await sc.show(best() || 'home'); root.classList.add('ready'); sync();
+      await sc.show(best() || 'home'); root.classList.add('ready'); sync();
       await sc.prepare(idle);
     } catch (e) { console.warn('3D unavailable', e); drop(); }
   }

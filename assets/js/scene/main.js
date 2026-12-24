@@ -65,14 +65,13 @@ export async function createScene(canvas, opts = {}) {
   }
 
   /* palettes */
-  const NIGHT = { a: 0x0a1c30, b: 0x1c4163, c: 0x071524, fog: 0x12304c }, DAY = { a: 0xa6c9e0, b: 0xe9eef0, c: 0xcfd6d8, fog: 0xe4eaed }, ROOM = { a: 0xeee8de, b: 0xf1ebe1, c: 0xe2d8c8, fog: 0xeee7dc };
-  const c1 = new THREE.Color(), c2 = new THREE.Color(), U = sky.material.uniforms;
-  const mix = (k, p, q, t) => c1.setHex(p[k]).lerp(c2.setHex(q[k]), t);
-  function paint(p, q, t) { for (const k of ['a', 'b', 'c']) U[k].value.copy(mix(k, p, q, t)); scene.fog.color.copy(mix('fog', p, q, t)); }
+  const NIGHT = { a: 0x0a1c30, b: 0x1c4163, c: 0x071524, fog: 0x12304c }, ROOM = { a: 0xeee8de, b: 0xf1ebe1, c: 0xe2d8c8, fog: 0xeee7dc };
+  const U = sky.material.uniforms;
+  function paint(p) { for (const k of ['a', 'b', 'c']) U[k].value.setHex(p[k]); scene.fog.color.setHex(p.fog); }
 
-  /* state shared with the page. open: floors apart, 0..1 · spot: place in the apartment · city: -1 the whole map */
-  const S = { stage: '', open: 0, day: 0, spot: 0, city: -1, build: calm ? 1 : 0, drag: 0, tilt: 0, tmx: 0, tmy: 0, held: false };
-  const now = { p: 0, day: 0, drag: 0, tilt: 0, mx: 0, my: 0 };
+  /* state shared with the page. spot: place in the apartment · city: -1 the whole map */
+  const S = { stage: '', spot: 0, city: -1, build: calm ? 1 : 0, drag: 0, tilt: 0, tmx: 0, tmy: 0, held: false };
+  const now = { drag: 0, tilt: 0, mx: 0, my: 0 };
   const touch = !!opts.touch;
   const cam = { pos: V(0, 5, 26), tgt: V(0, 2.6, 0), fov: 32, sx: 0, sy: 0, set: false };
   const out = { pos: V(), tgt: V() };
@@ -80,22 +79,19 @@ export async function createScene(canvas, opts = {}) {
 
   const orbit = (tgt, dist, yaw, pitch, o = out.pos) => o.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist, tgt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
 
-  /* the building; the floors drift apart on request */
+  /* the building */
   function homeStage(dt) {
-    const port = W / H < .95, wide = port ? 1.52 : 1, e = smooth(span(now.p, .02, .98)), night = 1 - now.day;
-    complex.pose({ build: S.build, open: e, out: 0, time }); complex.light(night); complex.apt.mark(SPOTS[0].pos, time, 0, camera); paint(NIGHT, DAY, now.day);
-    const yaw = now.drag + (calm ? 0 : Math.sin(time * .16) * .16) + now.mx * .1, a = V(.1, port ? 3.1 : 3.4, 0), b = V(.4, 6, 0);
-    out.pos.lerpVectors(orbit(a, 23.6 * wide, yaw - .32, .115 + now.tilt - now.my * .03, V()), orbit(b, 30 * wide, yaw + .62, .1 + now.tilt, V()), e); out.tgt.lerpVectors(a, b, e); cam.fov = 32;
-    scene.fog.near = 46; scene.fog.far = 95; scene.environmentIntensity = lerp(.34, .75, now.day);
-    if (night > .5) sun.color.setHex(0xbfd6f5); else sun.color.setHex(0xffe3b8);
-    sun.intensity = lerp(1.15, 3.2, now.day); rim.intensity = lerp(2.2, .5, now.day); hemi.intensity = lerp(.42, .85, now.day); if (bloom) bloom.strength = lerp(.42, .1, now.day);
+    const port = W / H < .95;
+    complex.pose({ build: S.build, open: 0, out: 0, time }); complex.light(1); complex.apt.mark(SPOTS[0].pos, time, 0, camera); paint(NIGHT);
+    out.tgt.set(.1, port ? 3.1 : 3.4, 0); orbit(out.tgt, port ? 35.9 : 23.6, now.drag + (calm ? 0 : Math.sin(time * .16) * .16) + now.mx * .1 - .32, .115 + now.tilt - now.my * .03); cam.fov = 32;
+    scene.fog.near = 46; scene.fog.far = 95; scene.environmentIntensity = .34; sun.color.setHex(0xbfd6f5); sun.intensity = 1.15; rim.intensity = 2.2; hemi.intensity = .42; if (bloom) bloom.strength = .42;
     sun.position.set(-9, 15, 11); sun.target.position.set(0, 3, 0); frustum(11, 40);
-    follow(port ? 0 : lerp(-.195, -.2, e), port ? lerp(-.17, -.2, e) : 0, dt, 12); return S.build < 1 || e > .01;
+    follow(port ? 0 : -.195, port ? -.17 : 0, dt, 12); return S.build < 1;
   }
 
   /* inside the apartment, looking at the chosen spot */
   function aptStage(dt) {
-    complex.pose({ build: 1, open: 1, out: 1, time }); complex.light(0); paint(ROOM, ROOM, 0);
+    complex.pose({ build: 1, open: 1, out: 1, time }); complex.light(0); paint(ROOM);
     const c = complex.aptCenter, s = complex.aptScale, q = SPOTS[S.spot], k = 1.16 / Math.min(1, W / H / 1.25), turn = clamp(now.drag, -.7, .7) + now.mx * .08, cos = Math.cos(turn), sin = Math.sin(turn);
     out.tgt.set(c.x + q.pos[0] * s, c.y + q.pos[1] * s, c.z + q.pos[2] * s);
     out.pos.set(out.tgt.x + (q.cam[0] * cos + q.cam[2] * sin) * s * k, out.tgt.y + (q.cam[1] - now.my * .3) * s * k, out.tgt.z + (q.cam[2] * cos - q.cam[0] * sin) * s * k); cam.fov = 32;
@@ -106,7 +102,7 @@ export async function createScene(canvas, opts = {}) {
   }
 
   function mapStage(dt) {
-    const side = W > 900, a = W / H; paint(NIGHT, NIGHT, 0);
+    const side = W > 900, a = W / H; paint(NIGHT);
     map.update(time, S.city, 1);
     const k = side ? 1.08 : Math.max(.92, 1.06 / a), sway = calm ? 0 : Math.sin(time * .2) * .05;
     if (S.city < 0) { out.tgt.set(.2, side ? .2 : -.3, .2); orbit(out.tgt, 36 * k, .06 + now.mx * .12 + now.drag + sway, .82 + now.tilt - now.my * .04); }
@@ -117,7 +113,7 @@ export async function createScene(canvas, opts = {}) {
   }
 
   function keyStage(dt) {
-    const side = W > 900; paint(NIGHT, NIGHT, 0); key.update(time, now.drag * 1.6 - .35 + (calm ? 0 : Math.sin(time * .5) * .55) + now.mx * .35, side ? .16 : 1.32);
+    const side = W > 900; paint(NIGHT); key.update(time, now.drag * 1.6 - .35 + (calm ? 0 : Math.sin(time * .5) * .55) + now.mx * .35, side ? .16 : 1.32);
     out.tgt.set(side ? 0 : 1.9, side ? .3 : 1.5, 0); out.pos.set(out.tgt.x + now.mx * .7, out.tgt.y + .4 - now.my * .5, side ? 17 : Math.max(11.5, 19 / (W / H))); cam.fov = 32;
     scene.fog.near = 60; scene.fog.far = 140; scene.environmentIntensity = .95; sun.color.setHex(0xffe6bd); sun.intensity = 2.2; rim.intensity = 2.6; hemi.intensity = .3; if (bloom) bloom.strength = .4;
     sun.position.set(-5, 8, 9); sun.target.position.set(0, 0, 0); frustum(7, 26);
@@ -149,18 +145,14 @@ export async function createScene(canvas, opts = {}) {
   function step(dt) {
     if (S.stage !== stageNow) { stageNow = S.stage; cam.set = false; S.drag = S.tilt = now.drag = now.tilt = 0; complex.group.visible = S.stage === 'home' || S.stage === 'apt'; if (map) map.group.visible = S.stage === 'map'; if (key) key.group.visible = S.stage === 'key'; settle = 90; }
     const to = (k, v, speed) => { now[k] += (v - now[k]) * (calm && k !== 'drag' ? 1 : 1 - Math.exp(-dt * speed)); };
-    to('p', S.open, 2.4); to('day', S.day, 2.6); to('drag', S.drag, 9); to('tilt', S.tilt, 9); to('mx', S.tmx, 3.5); to('my', S.tmy, 3.5);
+    to('drag', S.drag, 9); to('tilt', S.tilt, 9); to('mx', S.tmx, 3.5); to('my', S.tmy, 3.5);
     if (S.build < 1) S.build = Math.min(1, S.build + dt / 2.6);
-    tint();
     const moving = S.stage === 'map' ? mapStage(dt) : S.stage === 'key' ? keyStage(dt) : S.stage === 'apt' ? aptStage(dt) : homeStage(dt);
-    const sk = S.stage + now.p.toFixed(3) + S.city + fr; if (sk !== shadowKey) { shadowKey = sk; settle = 90; }
+    const sk = S.stage + S.city + fr; if (sk !== shadowKey) { shadowKey = sk; settle = 90; }
     if (moving || settle > 0) { settle--; renderer.shadowMap.needsUpdate = true; }
     composer ? composer.render(dt) : renderer.render(scene, camera);
     opts.onFrame && opts.onFrame(api);
   }
-
-  let pal = null; const cur = {};
-  function tint() { if (!pal) return; for (const k in pal) { const m = complex.apt.mats[k]; cur[k] ||= new THREE.Color(pal[k]); cur[k].setHex(pal[k]); m.color.lerp(cur[k], .12); } }
 
   /* screen position of a model point, for the labels that the page draws */
   const v = V(); const project = p => { v.copy(p).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, on: v.z < 1 }; };
@@ -171,7 +163,6 @@ export async function createScene(canvas, opts = {}) {
     async show(name) { await need(name); if (!dead) mount(name); },
     /* the visitor started to scroll: finish what was moving and leave a clean picture */
     pause() { if (running && S.build < 1) { S.build = 1; cam.set = false; step(0); } running = false; },
-    setPalette(p) { pal = p; },
     spotPoint(i) { const a = complex.aptCenter, q = SPOTS[i].pos, k = complex.aptScale; return V(a.x + q[0] * k, a.y + q[1] * k, a.z + q[2] * k); },
     cityPoint: i => map ? map.anchors[i].clone().add(V(0, 2.1, 0)) : null, refPoint: i => map ? map.refAnchors[i] : null,
     pickCity(x, y) { if (!map) return -1; const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x / W * 2 - 1, 1 - y / H * 2), camera); const h = rc.intersectObjects(map.pins.map(q => q.hit)); return h.length ? h[0].object.userData.city : -1; },
