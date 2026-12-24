@@ -32,10 +32,12 @@ export async function createScene(canvas, opts = {}) {
 
   const complex = makeComplex(); scene.add(complex.group);
   let map, key; // built when first needed
-  const need = async name => {
-    if (name === 'map' && !map) { map = (await import('./map.js')).makeMap(); map.group.visible = false; scene.add(map.group); }
-    if (name === 'key' && !key) { key = (await import('./key.js')).makeKey(); key.group.visible = false; scene.add(key.group); }
+  const build = async name => {
+    if (name === 'map') { map = (await import('./map.js')).makeMap(); map.group.visible = false; scene.add(map.group); }
+    if (name === 'key') { key = (await import('./key.js')).makeKey(); key.group.visible = false; scene.add(key.group); }
   };
+  const made = {}; // one build for each, even when the page asks twice while the file is still loading
+  const need = name => made[name] ||= build(name).catch(e => { delete made[name]; throw e; });
 
   let composer, bloom;
   if (!small) {
