@@ -14,7 +14,7 @@ const ridge = (x, y) => { let a = .6, f = 1, s = 0; for (let o = 0; o < 4; o++) 
 
 export const CITIES = [
   { id: 'jlm', lon: 35.214, lat: 31.765, n: 4 },
-  { id: 'lod', lon: 34.890, lat: 31.951, n: 3 },
+  { id: 'lod', lon: 34.890, lat: 31.951, n: 4 },
   { id: 'rehovot', lon: 34.803, lat: 31.890, n: 1 },
   { id: 'batyam', lon: 34.748, lat: 32.012, n: 1 }
 ];
